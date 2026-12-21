@@ -1,17 +1,64 @@
 ---
 name: prevent-file-change
+run-name: Check protected files at ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
 
 "on":
-  pull_request_target:
-    branches: [main]
-    types:
-      - opened
-      - reopened
-      - edited
-      - synchronize
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+  # Audit independently from the default branch, even if a PR edits this file.
+  # GitHub attaches this second result to the default branch, not the PR head.
+  workflow_run:
+    workflows: [ci]
+    types: [requested]
+
+permissions:
+  pull-requests: read
 
 jobs:
-  prevent-file-change:
-    permissions:
-      pull-requests: read
-    uses: sous-chefs/.github/.github/workflows/prevent-file-change.yml@v9.0.3
+  protected-files:
+    if: github.event_name == 'pull_request' || github.event.workflow_run.event == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [metadata, workflow]
+    name: prevent-file-change / prevent-${{ matrix.check }}-change
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check protected paths without checking out PR code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHECK: ${{ matrix.check }}
+        shell: bash
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          if [[ -z "$PR_NUMBER" ]]; then
+            # Fork runs can have an empty workflow_run.pull_requests array.
+            PR_NUMBER=$(gh api --paginate --slurp "$repo/pulls?state=open&per_page=100" |
+              jq -er --arg sha "$HEAD_SHA" 'add | map(select(.head.sha == $sha)) | if length == 1 then .[0].number else error("No unique PR for this commit") end')
+          fi
+          pr=$(gh api "$repo/pulls/$PR_NUMBER")
+          jq -e --arg sha "$HEAD_SHA" '.head.sha == $sha' <<< "$pr"
+          echo "Checking PR $PR_NUMBER at $HEAD_SHA"
+          # Same trusted authors as sous-chefs/.github v9.0.3.
+          case "$(jq -er '.user.login' <<< "$pr")" in
+            bmhughes|damacus|kitchen-porter|MarkGibbons|ramereth|Stromweld|xorima|'renovate[bot]') exit 0 ;;
+          esac
+          count=$(jq -er '.changed_files' <<< "$pr")
+          if [[ "$CHECK" == metadata ]]; then
+            pattern='(^|/)metadata\.rb$'
+          else
+            pattern='^\.github/workflows/'
+          fi
+          gh api --paginate --slurp "$repo/pulls/$PR_NUMBER/files?per_page=100" |
+            jq -e --arg pattern "$pattern" --argjson expected "$count" '
+              add | length == $expected and all(.[];
+                [.filename, .previous_filename] | map(select(. != null)) |
+                all(.[]; test($pattern) | not)
+              )
+            ' || {
+              echo "::error::Protected files changed or the file list could not be verified."
+              exit 1
+            }
+          gh api "$repo/pulls/$PR_NUMBER" | jq -e --arg sha "$HEAD_SHA" '.head.sha == $sha'
