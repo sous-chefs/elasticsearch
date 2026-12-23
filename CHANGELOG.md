@@ -7,6 +7,13 @@
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [6.1.0](https://github.com/sous-chefs/elasticsearch/compare/v6.0.2...v6.1.0) (2026-12-23)
+
+
+### Features
+
+* support custom Elasticsearch packages and service settings ([#851](https://github.com/sous-chefs/elasticsearch/issues/851)) ([e3c5248](https://github.com/sous-chefs/elasticsearch/commit/e3c52483a31f8480eea8ee47d1a0666af8a66fee))
+
 ## [6.0.2](https://github.com/sous-chefs/elasticsearch/compare/v6.0.1...v6.0.2) (2026-12-08)
 
 
