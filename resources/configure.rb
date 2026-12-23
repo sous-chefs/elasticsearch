@@ -13,7 +13,7 @@ property :path_data,    [String, Array], default: '/var/lib/elasticsearch'
 property :path_logs,    String, default: '/var/log/elasticsearch'
 property :path_pid,     String, default: '/var/run/elasticsearch'
 property :path_plugins, String, default: '/usr/share/elasticsearch/plugins'
-property :path_bin,     String, default: '/usr/share/elasticsearch/bin'
+property :path_bin,     String, default: lazy { ::File.join(path_home, 'bin') }
 
 property :template_elasticsearch_env, String, default: 'elasticsearch.in.sh.erb'
 property :cookbook_elasticsearch_env, String, default: 'elasticsearch'

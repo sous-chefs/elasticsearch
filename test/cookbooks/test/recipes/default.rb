@@ -16,6 +16,7 @@ end
 # entries and certs. Explicitly disable security and SSL so the vendor
 # keystore entries don't conflict with the cookbook-managed elasticsearch.yml.
 elasticsearch_configure 'elasticsearch' do
+  nofile_limit '70000'
   configuration(
     'xpack.security.enabled' => false,
     'xpack.security.transport.ssl.enabled' => false,
@@ -23,7 +24,11 @@ elasticsearch_configure 'elasticsearch' do
   )
 end
 
-elasticsearch_service 'elasticsearch'
+elasticsearch_service 'elasticsearch' do
+  start_timeout 1000
+  stop_timeout 300
+  process_limit 8192
+end
 
 elasticsearch_plugin 'analysis-icu' do
   notifies :restart, 'elasticsearch_service[elasticsearch]', :delayed
