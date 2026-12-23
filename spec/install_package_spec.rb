@@ -60,6 +60,6 @@ describe 'elasticsearch_install_package' do
       end
     end
 
-    it { is_expected.to remove_package("#{Chef::Config[:file_cache_path]}/elasticsearch-8.19.12-amd64.deb") }
+    it { is_expected.to remove_package('elasticsearch') }
   end
 end

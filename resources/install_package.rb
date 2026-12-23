@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'uri'
+
 provides :elasticsearch_install_package
 unified_mode true
 
@@ -18,6 +20,7 @@ action :install do
 
   if platform_family?('debian')
     dpkg_package filename_from_url do
+      package_name new_resource.package_name
       options new_resource.package_options
       source package_filename
       action :install
@@ -29,12 +32,14 @@ action :install do
     end
 
     package filename_from_url do
+      package_name new_resource.package_name
       options new_resource.package_options
       source package_filename
       action :install
     end
   else
     package filename_from_url do
+      package_name new_resource.package_name
       options new_resource.package_options
       source package_filename
       action :install
@@ -43,7 +48,8 @@ action :install do
 end
 
 action :remove do
-  package package_filename do
+  package new_resource.package_name do
+    options new_resource.package_options
     action :remove
   end
 end
@@ -56,6 +62,9 @@ action_class do
   end
 
   def filename_from_url
-    new_resource.download_url.split('/').last
+    name = ::URI.parse(new_resource.download_url).path.to_s.split('/', -1).last
+    raise ArgumentError, 'download_url must end with a package filename' if name.to_s.empty? || %w(. ..).include?(name)
+
+    name
   end
 end

@@ -12,3 +12,5 @@ property :version,
 
 property :package_options,
         String
+
+property :package_name, String, default: 'elasticsearch', regex: /\A[a-zA-Z0-9][a-zA-Z0-9._+-]*\z/

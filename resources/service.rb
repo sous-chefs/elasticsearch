@@ -27,6 +27,10 @@ property :restart_sec,
         [Integer, String],
         description: 'Configures the time to sleep before restarting a service (seconds). Takes an integer or time span value (e.g., "5min 20s").'
 
+property :process_limit, Integer, default: 4096, callbacks: { 'must be positive' => :positive?.to_proc }
+property :start_timeout, Integer, default: 900, callbacks: { 'must be nonnegative' => proc { |n| n >= 0 } }
+property :stop_timeout, Integer, default: 0, callbacks: { 'must be nonnegative' => proc { |n| n >= 0 } }
+
 action :configure do
   es_user = find_es_resource(Chef.run_context, :elasticsearch_user, new_resource)
   es_conf = find_es_resource(Chef.run_context, :elasticsearch_configure, new_resource)
@@ -46,11 +50,11 @@ action :configure do
   service_config = {
     Type: 'notify',
     NotifyAccess: 'all',
-    RuntimeDirectory: 'elasticsearch',
+    RuntimeDirectory: ::File.expand_path(es_conf.path_pid)[%r{\A/(?:var/)?run/(.+)\z}, 1],
     PrivateTmp: 'true',
     Environment: [
       "ES_HOME=#{es_conf.path_home}",
-      'ES_PATH_CONF=/etc/elasticsearch',
+      "ES_PATH_CONF=#{es_conf.path_conf}",
       "PID_DIR=#{es_conf.path_pid}",
       'ES_SD_NOTIFY=true',
     ],
@@ -58,20 +62,20 @@ action :configure do
     WorkingDirectory: es_conf.path_home.to_s,
     User: es_user.username,
     Group: es_user.groupname,
-    ExecStart: "#{es_conf.path_home}/bin/systemd-entrypoint -p ${PID_DIR}/elasticsearch.pid --quiet",
+    ExecStart: "#{es_conf.path_bin}/systemd-entrypoint -p ${PID_DIR}/elasticsearch.pid --quiet",
     StandardOutput: 'journal',
     StandardError: 'inherit',
-    LimitNOFILE: '65535',
-    LimitNPROC: '4096',
+    LimitNOFILE: es_conf.nofile_limit,
+    LimitNPROC: new_resource.process_limit.to_s,
     LimitAS: 'infinity',
     LimitFSIZE: 'infinity',
-    TimeoutStopSec: '0',
+    TimeoutStopSec: new_resource.stop_timeout.to_s,
     KillSignal: 'SIGTERM',
     KillMode: 'process',
     SendSIGKILL: 'no',
     SuccessExitStatus: '143',
-    TimeoutStartSec: '900',
-  }
+    TimeoutStartSec: new_resource.start_timeout.to_s,
+  }.compact
 
   service_config[:Restart] = new_resource.restart_policy if new_resource.restart_policy && !new_resource.restart_policy.empty?
   service_config[:RestartSec] = new_resource.restart_sec if new_resource.restart_sec

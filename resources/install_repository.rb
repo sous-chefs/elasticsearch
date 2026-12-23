@@ -20,29 +20,29 @@ action :install do
   if new_resource.enable_repository_actions
     if platform_family?('debian')
       apt_repository "elastic-#{major_version}.x" do
-        uri "https://artifacts.elastic.co/packages/#{major_version}.x/apt"
-        key 'https://artifacts.elastic.co/GPG-KEY-elasticsearch'
+        uri(new_resource.repository_uri || "https://artifacts.elastic.co/packages/#{major_version}.x/apt")
+        key new_resource.repository_key
         components ['main']
         distribution 'stable'
       end
     elsif platform_family?('suse')
       zypper_repository "elastic-#{major_version}.x" do
-        baseurl "https://artifacts.elastic.co/packages/#{major_version}.x/yum"
-        gpgkey 'https://artifacts.elastic.co/GPG-KEY-elasticsearch'
+        baseurl(new_resource.repository_uri || "https://artifacts.elastic.co/packages/#{major_version}.x/yum")
+        gpgkey new_resource.repository_key
         type 'rpm-md'
         gpgcheck true
         action :create
       end
     else
       yum_repository "elastic-#{major_version}.x" do
-        baseurl "https://artifacts.elastic.co/packages/#{major_version}.x/yum"
-        gpgkey 'https://artifacts.elastic.co/GPG-KEY-elasticsearch'
+        baseurl(new_resource.repository_uri || "https://artifacts.elastic.co/packages/#{major_version}.x/yum")
+        gpgkey new_resource.repository_key
         action :create
       end
     end
   end
 
-  package 'elasticsearch' do
+  package new_resource.package_name do
     options new_resource.package_options
     version new_resource.version
     action :install
@@ -68,7 +68,7 @@ action :remove do
     end
   end
 
-  package 'elasticsearch' do
+  package new_resource.package_name do
     options new_resource.package_options
     version new_resource.version
     action :remove

@@ -20,6 +20,8 @@ action :install do
     elasticsearch_install_package "ElasticSearch #{new_resource.version}" do
       version new_resource.version
       instance_name new_resource.instance_name
+      package_options new_resource.package_options
+      package_name new_resource.package_name
       download_url new_resource.download_url
       download_checksum new_resource.download_checksum
     end
@@ -28,6 +30,9 @@ action :install do
       version new_resource.version
       instance_name new_resource.instance_name
       enable_repository_actions new_resource.enable_repository_actions
+      repository_uri new_resource.repository_uri
+      repository_key new_resource.repository_key
+      package_name new_resource.package_name
       package_options new_resource.package_options
     end
   else
@@ -39,10 +44,17 @@ action :remove do
   case new_resource.type
   when 'package'
     elasticsearch_install_package "ElasticSearch #{new_resource.version}" do
+      version new_resource.version
+      package_options new_resource.package_options
+      package_name new_resource.package_name
       action :remove
     end
   when 'repository'
     elasticsearch_install_repository "ElasticSearch #{new_resource.version}" do
+      enable_repository_actions new_resource.enable_repository_actions
+      version new_resource.version
+      package_options new_resource.package_options
+      package_name new_resource.package_name
       action :remove
     end
   else
