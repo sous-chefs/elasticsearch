@@ -157,7 +157,7 @@ Note that these are both *not* a Chef mash, everything must be in a single level
 of keys and values. Any settings you pass in configuration will be merged into
 (and potentially overwrite) any default settings.
 
-See the examples, [as well as the attributes in the resource file](libraries/resource_configure.rb),
+See the examples, [as well as the attributes in the resource file](resources/configure.rb),
 for more.
 
 Examples:

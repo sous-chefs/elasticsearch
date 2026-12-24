@@ -53,7 +53,7 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
       - name: Install Chef
-        uses: actionshub/chef-install@main
+        uses: sous-chefs/.github/.github/actions/install-workstation@v9.0.4
       - name: Dokken
         uses: actionshub/test-kitchen@main
         env:
